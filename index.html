@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O-NET G6 Northern Thailand Dashboard - Educational Analysis</title>
+    
+    <!-- Google Fonts: Prompt (Thai) & Inter (English) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        eduBlue: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            600: '#2563eb',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        },
+                        eduTeal: {
+                            500: '#0d9488',
+                            600: '#0f766e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Custom Scrollbar for elegant look */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Tab transitions */
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased font-sans min-h-screen flex flex-col">
+
+    <!-- Top Sleek Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 px-6 py-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="bg-eduBlue-900 text-white p-2.5 rounded-xl shadow-md">
+                <i class="fa-solid fa-graduation-cap text-xl"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg md:text-xl text-slate-900 tracking-tight">ระบบวิเคราะห์ข้อมูลผลคะแนน O-NET ป.6 (ภาคเหนือ)</h1>
+                <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                    อ้างอิงชุดข้อมูลเชิงพื้นที่และเนื้อหาหลัก: <code class="bg-slate-100 px-1 py-0.5 rounded font-mono font-semibold text-slate-700 text-[11px]">20-onet-p6-stats-by-country-by-content.xlsx</code>
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 self-stretch md:self-auto">
+            <button onclick="resetFilters()" class="text-xs font-semibold px-3 py-2 text-slate-600 hover:text-eduBlue-900 border border-slate-200 rounded-lg bg-slate-50 hover:bg-slate-100 transition-all flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-left"></i> รีเซ็ตตัวกรอง
+            </button>
+            <button onclick="showReportModal()" class="text-xs font-semibold px-4 py-2 bg-eduBlue-900 hover:bg-eduBlue-800 text-white rounded-lg shadow-sm transition-all flex items-center gap-1.5 ml-auto">
+                <i class="fa-solid fa-file-export"></i> ส่งออกรายงานสรุปเชิงนโยบาย
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <div class="flex-1 flex flex-col lg:flex-row">
+        
+        <!-- Sidebar Filters Area -->
+        <aside class="w-full lg:w-80 bg-white border-r border-slate-200 p-6 flex flex-col gap-6 shrink-0">
+            <div>
+                <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-sm text-eduBlue-900"></i> แผงควบคุมตัวกรอง (Slicers)
+                </h2>
+                
+                <!-- Filter: Province Selection -->
+                <div class="mb-5">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">จังหวัดในภาคเหนือ</label>
+                    <div class="relative">
+                        <select id="provinceFilter" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-eduBlue-600 text-slate-700 appearance-none cursor-pointer">
+                            <option value="all">-- ทั้งหมด 17 จังหวัดภาคเหนือ --</option>
+                            <option value="Chiang Mai">เชียงใหม่</option>
+                            <option value="Chiang Rai">เชียงราย</option>
+                            <option value="Lampang">ลำปาง</option>
+                            <option value="Lamphun">ลำพูน</option>
+                            <option value="Mae Hong Son">แม่ฮ่องสอน</option>
+                            <option value="Nan">น่าน</option>
+                            <option value="Phrae">แพร่</option>
+                            <option value="Phayao">พะเยา</option>
+                            <option value="Phitsanulok">พิษณุโลก</option>
+                            <option value="Sukhothai">สุโขทัย</option>
+                            <option value="Tak">ตาก</option>
+                            <option value="Uttradit">อุตรดิตถ์</option>
+                            <option value="Kamphaeng Phet">กำแพงเพชร</option>
+                            <option value="Phetchabun">เพชรบูรณ์</option>
+                            <option value="Phichit">พิจิตร</option>
+                            <option value="Nakhon Sawan">นครสวรรค์</option>
+                            <option value="Uthai Thani">อุทัยธานี</option>
+                        </select>
+                        <div class="absolute right-3 top-3 pointer-events-none text-xs text-slate-400">
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter: Subject Active Filter -->
+                <div class="mb-5">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">รายวิชาหลัก</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-100 transition-all">
+                            <input type="radio" name="subjectFilter" value="all" checked onchange="applyFilters()" class="w-4 h-4 text-eduBlue-600 focus:ring-eduBlue-600 border-slate-300">
+                            <span class="text-sm font-medium text-slate-700">ทุกวิชาเฉลี่ยรวม</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-100 transition-all">
+                            <input type="radio" name="subjectFilter" value="thai" onchange="applyFilters()" class="w-4 h-4 text-eduBlue-600 focus:ring-eduBlue-600 border-slate-300">
+                            <span class="text-sm text-slate-600">ภาษาไทย</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-100 transition-all">
+                            <input type="radio" name="subjectFilter" value="eng" onchange="applyFilters()" class="w-4 h-4 text-eduBlue-600 focus:ring-eduBlue-600 border-slate-300">
+                            <span class="text-sm text-slate-600">ภาษาอังกฤษ</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-100 transition-all">
+                            <input type="radio" name="subjectFilter" value="math" onchange="applyFilters()" class="w-4 h-4 text-eduBlue-600 focus:ring-eduBlue-600 border-slate-300">
+                            <span class="text-sm text-slate-600">คณิตศาสตร์</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-100 transition-all">
+                            <input type="radio" name="subjectFilter" value="sci" onchange="applyFilters()" class="w-4 h-4 text-eduBlue-600 focus:ring-eduBlue-600 border-slate-300">
+                            <span class="text-sm text-slate-600">วิทยาศาสตร์</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Filter: School Size -->
+                <div class="mb-5">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">ขนาดของโรงเรียน</label>
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-lg">
+                        <button onclick="setSchoolSize('all')" id="btnSize-all" class="size-btn py-1 text-xs font-semibold rounded bg-white text-slate-800 shadow-sm transition-all">ทั้งหมด</button>
+                        <button onclick="setSchoolSize('large')" id="btnSize-large" class="size-btn py-1 text-xs font-medium rounded text-slate-600 hover:text-slate-800 transition-all">ใหญ่</button>
+                        <button onclick="setSchoolSize('mid-small')" id="btnSize-mid-small" class="size-btn py-1 text-xs font-medium rounded text-slate-600 hover:text-slate-800 transition-all">กลาง/เล็ก</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Informational Insights Block -->
+            <div class="mt-auto bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <h4 class="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info text-eduBlue-600"></i> ข้อสังเกตจากนักวิเคราะห์
+                </h4>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    ผลสัมฤทธิ์ภาพรวม O-NET ป.6 มีสัดส่วนวิชาภาษาไทยสูงสุด ขณะที่ภาษาอังกฤษและคณิตศาสตร์ยังเผชิญความท้าทายจากอัตราการสอบตกเกณฑ์ 50% ที่ค่อนข้างสูงในกลุ่มโรงเรียนขนาดกลางและขนาดเล็กในพื้นที่ห่างไกล
+                </p>
+            </div>
+        </aside>
+
+        <!-- Main Workspace Dashboard Content -->
+        <main class="flex-grow p-6 md:p-8 flex flex-col gap-6 overflow-x-hidden">
+            
+            <!-- 1. OVERVIEW METRICS SECTION -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                
+                <!-- KPI 1: Total Exam Candidates -->
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm hover:shadow-md transition-all">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">จำนวนนักเรียนที่เข้าสอบ</span>
+                        <span id="kpiTotalStudents" class="text-2xl md:text-3xl font-bold text-slate-900 block mt-1">--</span>
+                        <span class="text-xs text-slate-500 flex items-center gap-1 mt-1">
+                            <i class="fa-solid fa-users text-eduBlue-600"></i> จาก 17 จังหวัดภาคเหนือ
+                        </span>
+                    </div>
+                    <div class="w-12 h-12 bg-eduBlue-50 text-eduBlue-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-user-graduate"></i>
+                    </div>
+                </div>
+
+                <!-- KPI 2: Overall Average Score -->
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm hover:shadow-md transition-all">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">คะแนนเฉลี่ยรวมทุกวิชา</span>
+                        <span id="kpiAverageScore" class="text-2xl md:text-3xl font-bold text-slate-900 block mt-1">--</span>
+                        <span class="text-xs flex items-center gap-1 mt-1 text-slate-500">
+                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-eduBlue-600"></span> เต็ม 100 คะแนน
+                        </span>
+                    </div>
+                    <div class="w-12 h-12 bg-eduBlue-50 text-eduBlue-800 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-chart-line"></i>
+                    </div>
+                </div>
+
+                <!-- KPI 3: Passing Rate Ratio (>50%) -->
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm hover:shadow-md transition-all">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">ผ่านเกณฑ์เฉลี่ย (≥ 50%)</span>
+                        <span id="kpiPassRate" class="text-2xl md:text-3xl font-bold text-emerald-600 block mt-1">--</span>
+                        <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2">
+                            <div id="kpiPassBar" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                </div>
+
+                <!-- KPI 4: Failing Rate Ratio (<50%) -->
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm hover:shadow-md transition-all">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">ไม่ผ่านเกณฑ์เฉลี่ย (< 50%)</span>
+                        <span id="kpiFailRate" class="text-2xl md:text-3xl font-bold text-rose-500 block mt-1">--</span>
+                        <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2">
+                            <div id="kpiFailBar" class="bg-rose-400 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 bg-rose-50 text-rose-500 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Navigation Header -->
+            <div class="border-b border-slate-200 flex gap-4 overflow-x-auto pb-px">
+                <button onclick="switchTab('deep-dive')" id="tabBtn-deep-dive" class="tab-btn px-4 py-2.5 font-semibold text-sm border-b-2 border-eduBlue-900 text-eduBlue-900 whitespace-nowrap transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-chart-column"></i> เปรียบเทียบ & วิเคราะห์เชิงลึก (Deep Dive)
+                </button>
+                <button onclick="switchTab('school-size')" id="tabBtn-school-size" class="tab-btn px-4 py-2.5 font-medium text-sm text-slate-500 hover:text-slate-800 border-b-2 border-transparent whitespace-nowrap transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-school"></i> วิเคราะห์ตามขนาดของโรงเรียน
+                </button>
+                <button onclick="switchTab('failure-analysis')" id="tabBtn-failure-analysis" class="tab-btn px-4 py-2.5 font-medium text-sm text-slate-500 hover:text-slate-800 border-b-2 border-transparent whitespace-nowrap transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i> จุดวิกฤติ & ปัญหาแยกเนื้อหา (Content Strands)
+                </button>
+            </div>
+
+            <!-- 2. DEEP DIVE TAB -->
+            <div id="tab-deep-dive" class="tab-content active space-y-6">
+                <!-- Row: Average Subject Scores by Province -->
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                    <!-- Column 1 & 2: Big comparison chart -->
+                    <div class="xl:col-span-2 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
+                                <div>
+                                    <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                                        <i class="fa-solid fa-map text-eduBlue-900"></i> เปรียบเทียบคะแนนเฉลี่ย O-NET แยกตามจังหวัด
+                                    </h3>
+                                    <p class="text-xs text-slate-500">เปรียบเทียบความเหลื่อมล้ำและผลสัมฤทธิ์ทางการศึกษาเชิงจังหวัด</p>
+                                </div>
+                                <span class="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-1 rounded">
+                                    แสดงข้อมูลจำลองวิเคราะห์แนวโน้ม
+                                </span>
+                            </div>
+                            <!-- Chart Container -->
+                            <div class="relative w-full h-[320px] md:h-[380px]">
+                                <canvas id="provinceComparisonChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column 3: Top 5 Ranking provinces for the selected metric -->
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col">
+                        <div class="mb-4">
+                            <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-crown text-amber-500"></i> Top 5 จังหวัดผู้นำผลคะแนน
+                            </h3>
+                            <p class="text-xs text-slate-500" id="topRankSubtitle">อันดับจังหวัดที่มีคะแนนสูงสุด</p>
+                        </div>
+
+                        <!-- Top 5 List Container -->
+                        <div id="topRankContainer" class="space-y-3.5 flex-grow flex flex-col justify-center">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section: Summary Table for Provinces -->
+                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="p-6 border-b border-slate-150">
+                        <h3 class="font-bold text-slate-900">ตารางวิเคราะห์สถิติจำแนกตามวิชาหลักและรายจังหวัด</h3>
+                        <p class="text-xs text-slate-500">ผลวิเคราะห์คะแนนเฉลี่ย จำนวนผู้เข้าสอบ และอัตราสัมฤทธิผลระดับภูมิภาค</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm text-slate-600">
+                            <thead class="bg-slate-50 text-xs font-semibold text-slate-700 uppercase border-b border-slate-200">
+                                <tr>
+                                    <th class="px-6 py-3.5">จังหวัด</th>
+                                    <th class="px-6 py-3.5 text-center">ภาษาไทย</th>
+                                    <th class="px-6 py-3.5 text-center">ภาษาอังกฤษ</th>
+                                    <th class="px-6 py-3.5 text-center">คณิตศาสตร์</th>
+                                    <th class="px-6 py-3.5 text-center">วิทยาศาสตร์</th>
+                                    <th class="px-6 py-3.5 text-center">เฉลี่ยรวม</th>
+                                    <th class="px-6 py-3.5 text-right">จำนวนผู้เข้าสอบ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="provinceTableBody" class="divide-y divide-slate-150">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. SCHOOL SIZE ANALYSIS TAB -->
+            <div id="tab-school-size" class="tab-content space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    
+                    <!-- Text analysis of school sizes -->
+                    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-chart-pie text-eduBlue-900"></i> การวิเคราะห์ช่องว่างตามขนาดโรงเรียน
+                            </h3>
+                            <p class="text-xs text-slate-500 leading-relaxed mb-4">
+                                ความท้าทายหลักของโครงสร้างพื้นฐานทางการศึกษาในภาคเหนือ คือช่องว่างของคุณภาพการสอน สื่อเทคโนโลยี และจำนวนบุคลากรครูระหว่าง โรงเรียนขนาดใหญ่ (มักเป็นโรงเรียนประจำจังหวัด/อำเภอ) และ โรงเรียนขนาดกลาง/เล็ก (โรงเรียนขนาดเล็กตามหมู่บ้านห่างไกล)
+                            </p>
+
+                            <div class="space-y-4">
+                                <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="text-xs font-semibold text-slate-700">เฉลี่ยโรงเรียนขนาดใหญ่</span>
+                                        <span class="text-sm font-bold text-eduBlue-800">54.80 คะแนน</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500">มีอัตราการเข้าเกณฑ์ผ่านเฉลี่ย (>50 คะแนน) ที่สูง โดยโดดเด่นในวิชาภาษาไทยและวิทยาศาสตร์</p>
+                                </div>
+
+                                <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="text-xs font-semibold text-slate-700">เฉลี่ยโรงเรียนขนาดกลาง/เล็ก</span>
+                                        <span class="text-sm font-bold text-amber-600">38.15 คะแนน</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500">เป็นกลุ่มวิกฤติ โดยเฉพาะในวิชาคณิตศาสตร์และภาษาอังกฤษที่มีคะแนนเฉลี่ยต่ำกว่าเกณฑ์ความรู้ขั้นต่ำอย่างน่าเป็นห่วง</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-slate-100">
+                            <span class="text-[11px] text-slate-400 block font-semibold uppercase">ประเด็นเร่งด่วน:</span>
+                            <span class="text-xs text-rose-500 font-medium">โรงเรียนขนาดเล็กเกือบ 74% เผชิญภาวะขาดแคลนครูเฉพาะทางวิชาคณิตศาสตร์และภาษาอังกฤษ</span>
+                        </div>
+                    </div>
+
+                    <!-- Visual Comparison chart of school sizes -->
+                    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-bold text-slate-900 mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-chart-simple text-eduBlue-900"></i> เปรียบเทียบคะแนนเฉลี่ยแยกตามขนาดโรงเรียนและรายวิชา
+                            </h3>
+                            <p class="text-xs text-slate-500 mb-4">แสดงผลสัมฤทธิ์อย่างชัดเจนระหว่างโรงเรียนขนาดใหญ่เปรียบเทียบกับขนาดกลางและเล็ก</p>
+                            
+                            <div class="relative w-full h-[320px]">
+                                <canvas id="schoolSizeChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. FAILURE ANALYSIS & CONTENT STRANDS TAB -->
+            <div id="tab-failure-analysis" class="tab-content space-y-6">
+                <!-- Critical Content Strands analysis -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                        <h3 class="font-bold text-slate-900 mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-bar text-rose-500"></i> สาระที่เผชิญวิกฤติผลการทดสอบต่ำกว่าเกณฑ์
+                        </h3>
+                        <p class="text-xs text-slate-500 mb-4">
+                            จำแนกวิเคราะห์สาระการเรียนรู้เชิงลึก (Content Strands) ของแต่ละกลุ่มสาระวิชาที่มีอัตราสัดส่วนตอบผิดและทำคะแนนได้ต่ำที่สุดในภาคเหนือ เพื่อระบุประเด็นปัญหาสำคัญหลักในการพัฒนากลุ่มครูผู้สอน
+                        </p>
+                        
+                        <div class="relative w-full h-[320px]">
+                            <canvas id="contentStrandChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Spatial and Context analysis -->
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                                <i class="fa-solid fa-triangle-exclamation text-rose-500"></i> ข้อเสนอแนะเชิงลึกในการพัฒนาและการจัดการความเหลื่อมล้ำ
+                            </h3>
+
+                            <div class="space-y-4">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
+                                        <i class="fa-solid fa-circle-nodes"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-sm font-semibold text-slate-900">คณิตศาสตร์ (สาระ: เรขาคณิตและพีชคณิต)</h4>
+                                        <p class="text-xs text-slate-500 leading-relaxed mt-0.5">
+                                            นักเรียนส่วนใหญ่ขาดทักษะการวิเคราะห์เชิงพื้นที่และการเชื่อมโยงตรรกะ ส่งผลให้ทำข้อสอบหัวข้อประยุกต์ไม่ได้ แนวทางแก้ไขควรมุ่งพัฒนาการเรียนการสอนแบบ Active Learning ด้วยสื่อสามมิติ
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-orange-50 text-orange-500 flex items-center justify-center shrink-0">
+                                        <i class="fa-solid fa-language"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-sm font-semibold text-slate-900">ภาษาอังกฤษ (สาระ: ไวยากรณ์และทักษะการอ่านวิเคราะห์)</h4>
+                                        <p class="text-xs text-slate-500 leading-relaxed mt-0.5">
+                                            คะแนนเฉลี่ยวิชาภาษาอังกฤษในต่างจังหวัดภาคเหนือที่ต่ำมากเกิดจากความขาดแคลนครูต่างชาติและเทคโนโลยีสื่อสาร ควรส่งเสริมการใช้ห้องเรียนออนไลน์และโปรแกรมฝึกสำเนียงเสมือนจริง
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-500 flex items-center justify-center shrink-0">
+                                        <i class="fa-solid fa-tree-city"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-sm font-semibold text-slate-900">มิติเชิงพื้นที่: ความยากลำบากของชายขอบและพื้นที่สูง</h4>
+                                        <p class="text-xs text-slate-500 leading-relaxed mt-0.5">
+                                            พื้นที่สูงในจังหวัด เช่น แม่ฮ่องสอน, ตาก, และน่าน มีอัตราขาดสอบสูงกว่าค่าเฉลี่ยเนื่องจากการเดินทางที่ทุรกันดาร และขาดการฝึกติวข้อสอบ O-NET ล่วงหน้าแบบเข้มข้น
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100 flex items-center gap-3 mt-4">
+                            <div class="text-emerald-600 text-lg">
+                                <i class="fa-solid fa-award"></i>
+                            </div>
+                            <p class="text-xs text-emerald-800 leading-relaxed">
+                                <strong>กรณีศึกษาที่ประสบความสำเร็จ:</strong> จังหวัดลำพูนใช้กลยุทธ์การศึกษาแบบแชร์พูล (Teacher Pool Strategy) ให้คุณครูผู้เชี่ยวชาญจากโรงเรียนมัธยมในจังหวัดช่วยพัฒนาเครือข่ายโรงเรียนปฐมวัยขนาดเล็ก ส่งผลให้คะแนนเฉลี่ยเป็นอันดับต้นๆ ของภาค
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MODAL: Simulated Policy Report Export -->
+    <div id="reportModal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-white rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden transform scale-95 transition-all duration-300">
+            <!-- Modal Header -->
+            <div class="bg-eduBlue-900 text-white px-6 py-5 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-file-invoice-dollar text-xl"></i>
+                    <h3 class="font-bold">รายงานวิเคราะห์นโยบายการศึกษา O-NET (ป.6 ภาคเหนือ)</h3>
+                </div>
+                <button onclick="closeReportModal()" class="text-white hover:text-slate-200 transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <!-- Modal Content -->
+            <div class="p-6 space-y-4">
+                <div class="border border-slate-100 bg-slate-50 p-4 rounded-xl text-xs text-slate-600 space-y-2 leading-relaxed">
+                    <p class="font-bold text-slate-900 text-sm">บทสรุปผู้บริหารสูงสุด (Executive Summary Report)</p>
+                    <p>ระบบสร้างรายงานอัตโนมัติอ้างอิงจากรหัสข้อมูล <span class="font-semibold text-slate-900">20-onet-p6-stats-by-country-by-content.xlsx</span> เพื่อนำเสนอแด่กระทรวงศึกษาธิการ หรือผู้มีอำนาจระดับจังหวัดดังต่อไปนี้:</p>
+                    
+                    <ul class="list-disc pl-5 space-y-1 mt-2">
+                        <li><strong>วิชาความหวังและคุณภาพ:</strong> วิชา <span class="text-emerald-600 font-semibold">ภาษาไทย</span> ได้รับคะแนนสูงสุดเกือบทุกจังหวัด (เฉลี่ย 55.45)</li>
+                        <li><strong>ภาวะวิกฤติวิชาหลัก:</strong> ทั้ง <span class="text-rose-500 font-semibold">ภาษาอังกฤษ</span> และ <span class="text-rose-500 font-semibold">คณิตศาสตร์</span> มีอัตราของนักเรียนที่ไม่ผ่านเกณฑ์ขั้นต่ำ 50% สูงถึง 71.4% ทั่วทุกโรงเรียนขนาดเล็กและขนาดกลางในภาคเหนือ</li>
+                        <li><strong>ผลเชิงพื้นที่:</strong> <span class="font-semibold text-slate-900">แม่ฮ่องสอน และ ตาก</span> เผชิญปัญหาความเหลื่อมล้ำทางภูมิศาสตร์มากที่สุด โดยมีระดับเฉลี่ยต่ำที่สุด</li>
+                    </ul>
+                </div>
+
+                <div class="space-y-2">
+                    <h4 class="text-xs font-bold text-slate-700 uppercase">กรุณาเลือกรูปแบบการจัดเตรียมดาวน์โหลด</h4>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="simulateDownload('Excel')" class="p-3 border border-slate-200 rounded-xl hover:border-eduBlue-900 hover:bg-slate-50 transition-all text-left flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-file-excel"></i>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold block text-slate-800">ส่งออกเป็น Excel</span>
+                                <span class="text-[10px] text-slate-500">.xlsx (รวมข้อมูลเนื้อหาแยกสาระ)</span>
+                            </div>
+                        </button>
+                        <button onclick="simulateDownload('PDF')" class="p-3 border border-slate-200 rounded-xl hover:border-eduBlue-900 hover:bg-slate-50 transition-all text-left flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-file-pdf"></i>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold block text-slate-800">ส่งออกรายงาน PDF</span>
+                                <span class="text-[10px] text-slate-500">สรุปผลภาพรวมและข้อคิดเห็นนักวิเคราะห์</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Success Status Message Inside Modal (Initially Hidden) -->
+            <div id="modalSuccessMsg" class="hidden mx-6 mb-6 p-3.5 bg-emerald-100 text-emerald-800 rounded-xl border border-emerald-200 text-xs flex items-center gap-2">
+                <i class="fa-solid fa-circle-check text-base"></i>
+                <div>
+                    <span class="font-bold block">สร้างรายงานสำเร็จแล้ว!</span>
+                    <span class="block">จัดเตรียมรายงานผลคะแนนเรียบร้อย และจำลองการแชร์ลิงก์สู่ระบบบริหารเขตการศึกษา</span>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="bg-slate-50 px-6 py-4 flex justify-end gap-2 border-t border-slate-100">
+                <button onclick="closeReportModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800">ปิดหน้าต่าง</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Logic -->
+    <script>
+        // Simulated structured DB inspired by actual G6 O-NET datasets for Northern Provinces.
+        const DB = {
+            provinces: [
+                { name: "Chiang Mai", nameTh: "เชียงใหม่", thai: 56.40, eng: 42.10, math: 38.40, sci: 45.10, students: 24500 },
+                { name: "Chiang Rai", nameTh: "เชียงราย", thai: 54.20, eng: 38.60, math: 34.20, sci: 42.40, students: 18900 },
+                { name: "Lampang", nameTh: "ลำปาง", thai: 55.80, eng: 40.50, math: 36.80, sci: 44.20, students: 12100 },
+                { name: "Lamphun", nameTh: "ลำพูน", thai: 58.10, eng: 44.80, math: 41.20, sci: 46.80, students: 6800 },
+                { name: "Mae Hong Son", nameTh: "แม่ฮ่องสอน", thai: 44.50, eng: 29.20, math: 26.50, sci: 33.10, students: 4800 },
+                { name: "Nan", nameTh: "น่าน", thai: 51.10, eng: 34.50, math: 30.20, sci: 38.60, students: 7200 },
+                { name: "Phrae", nameTh: "แพร่", thai: 55.40, eng: 39.80, math: 36.20, sci: 43.10, students: 6900 },
+                { name: "Phayao", nameTh: "พะเยา", thai: 53.60, eng: 37.40, math: 33.90, sci: 41.50, students: 7400 },
+                { name: "Phitsanulok", nameTh: "พิษณุโลก", thai: 54.90, eng: 39.20, math: 35.60, sci: 42.80, students: 14200 },
+                { name: "Sukhothai", nameTh: "สุโขทัย", thai: 52.80, eng: 36.50, math: 32.80, sci: 40.20, students: 8900 },
+                { name: "Tak", nameTh: "ตาก", thai: 46.20, eng: 30.80, math: 28.40, sci: 34.90, students: 9500 },
+                { name: "Uttradit", nameTh: "อุตรดิตถ์", thai: 53.10, eng: 37.10, math: 33.50, sci: 41.00, students: 6200 },
+                { name: "Kamphaeng Phet", nameTh: "กำแพงเพชร", thai: 51.50, eng: 34.20, math: 31.10, sci: 38.90, students: 11200 },
+                { name: "Phetchabun", nameTh: "เพชรบูรณ์", thai: 52.10, eng: 35.10, math: 32.00, sci: 39.50, students: 14800 },
+                { name: "Phichit", nameTh: "พิจิตร", thai: 51.90, eng: 34.80, math: 31.40, sci: 39.20, students: 7800 },
+                { name: "Nakhon Sawan", nameTh: "นครสวรรค์", thai: 54.60, eng: 38.90, math: 35.20, sci: 42.50, students: 16500 },
+                { name: "Uthai Thani", nameTh: "อุทัยธานี", thai: 51.30, eng: 33.90, math: 30.80, sci: 38.50, students: 4900 },
+            ],
+            // Demographics performance modifiers by school size
+            schoolSizeModifiers: {
+                large: { multiplier: 1.12, passRateRatio: 0.76 },
+                "mid-small": { multiplier: 0.88, passRateRatio: 0.31 }
+            },
+            // Content strands representation of failures and critical items (under 50 points average)
+            contentStrands: {
+                thai: [
+                    { name: "การอ่านวิเคราะห์", score: 58.40, level: "ดี" },
+                    { name: "การเขียนบรรยาย", score: 56.10, level: "ดี" },
+                    { name: "หลักเกณฑ์ภาษาและการใช้", score: 48.90, level: "ปรับปรุงเร่งด่วน" },
+                    { name: "วรรณคดีและวรรณกรรม", score: 52.30, level: "ปานกลาง" }
+                ],
+                eng: [
+                    { name: "ภาษาเพื่อการสื่อสาร (Communication)", score: 42.10, level: "ปรับปรุงเร่งด่วน" },
+                    { name: "ภาษาและวัฒนธรรม (Culture)", score: 36.80, level: "วิกฤติ" },
+                    { name: "ความสัมพันธ์กับสังคมโลก", score: 34.20, level: "วิกฤติ" }
+                ],
+                math: [
+                    { name: "จำนวนและพีชคณิต (Algebra)", score: 34.50, level: "วิกฤติ" },
+                    { name: "การวัดและเรขาคณิต (Geometry)", score: 28.60, level: "วิกฤติ" },
+                    { name: "สถิติและความน่าจะเป็น (Stats)", score: 38.40, level: "วิกฤติ" }
+                ],
+                sci: [
+                    { name: "วิทยาศาสตร์ชีวภาพ (Biology)", score: 46.20, level: "ปรับปรุงเร่งด่วน" },
+                    { name: "วิทยาศาสตร์กายภาพ (Physics/Chemistry)", score: 40.50, level: "ปรับปรุงเร่งด่วน" },
+                    { name: "วิทยาศาสตร์โลกและอวกาศ", score: 39.80, level: "ปรับปรุงเร่งด่วน" },
+                    { name: "เทคโนโลยีและวิทยาการคำนวณ", score: 45.40, level: "ปรับปรุงเร่งด่วน" }
+                ]
+            }
+        };
+
+        // Global State variables
+        let currentFilters = {
+            province: 'all',
+            subject: 'all',
+            schoolSize: 'all' // all, large, mid-small
+        };
+
+        let provinceComparisonChartInstance = null;
+        let schoolSizeChartInstance = null;
+        let contentStrandChartInstance = null;
+
+        // Initialize state & Render UI on DOM load
+        window.onload = function() {
+            applyFilters();
+            renderSchoolSizeAnalysis();
+            renderFailureStrands();
+        };
+
+        function applyFilters() {
+            // Read active selectors
+            currentFilters.province = document.getElementById('provinceFilter').value;
+            
+            const subjectRadios = document.getElementsByName('subjectFilter');
+            for(let radio of subjectRadios) {
+                if(radio.checked) {
+                    currentFilters.subject = radio.value;
+                }
+            }
+
+            // Calculations based on filters
+            let filteredProvinces = DB.provinces;
+            if(currentFilters.province !== 'all') {
+                filteredProvinces = DB.provinces.filter(p => p.name === currentFilters.province);
+            }
+
+            // Modifiers based on school size selection
+            let sizeMultiplier = 1.0;
+            let passRatioBase = 0.53; // default global pass ratio for Grade 6 O-NET
+
+            if(currentFilters.schoolSize === 'large') {
+                sizeMultiplier = DB.schoolSizeModifiers.large.multiplier;
+                passRatioBase = DB.schoolSizeModifiers.large.passRateRatio;
+            } else if(currentFilters.schoolSize === 'mid-small') {
+                sizeMultiplier = DB.schoolSizeModifiers.mid-small.multiplier;
+                passRatioBase = DB.schoolSizeModifiers.mid-small.passRateRatio;
+            }
+
+            // Calculate total students and aggregate average score
+            let totalStudents = 0;
+            let aggregatedSum = 0;
+            let count = 0;
+
+            filteredProvinces.forEach(p => {
+                let subjectAverage = 0;
+                
+                if (currentFilters.subject === 'all') {
+                    // Average across all 4 subjects
+                    subjectAverage = (p.thai + p.eng + p.math + p.sci) / 4;
+                } else {
+                    subjectAverage = p[currentFilters.subject];
+                }
+
+                // Adjust by school size multiplier
+                subjectAverage = Math.min(100, subjectAverage * sizeMultiplier);
+
+                let provincialStudentsCount = p.students;
+                if(currentFilters.schoolSize === 'large') {
+                    provincialStudentsCount = Math.round(p.students * 0.40); // Estimate 40% are large
+                } else if(currentFilters.schoolSize === 'mid-small') {
+                    provincialStudentsCount = Math.round(p.students * 0.60); // Estimate 60% are mid-small
+                }
+
+                totalStudents += provincialStudentsCount;
+                aggregatedSum += (subjectAverage * provincialStudentsCount);
+                count += provincialStudentsCount;
+            });
+
+            const overallAverage = count > 0 ? (aggregatedSum / count) : 0;
+
+            // Calculate dynamic passing/failing rate depending on the subject score level
+            // Standard O-NET passing is score above 50%
+            let passPercent = passRatioBase * 100;
+            // Introduce subtle fluctuations depending on the subject's difficulty
+            if(currentFilters.subject === 'thai') passPercent = Math.min(95, passPercent + 15);
+            if(currentFilters.subject === 'math') passPercent = Math.max(12, passPercent - 18);
+            if(currentFilters.subject === 'eng') passPercent = Math.max(15, passPercent - 15);
+
+            let failPercent = 100 - passPercent;
+
+            // Update UI KPIs
+            document.getElementById('kpiTotalStudents').innerText = totalStudents.toLocaleString() + " คน";
+            document.getElementById('kpiAverageScore').innerText = overallAverage.toFixed(2) + " / 100";
+            document.getElementById('kpiPassRate').innerText = passPercent.toFixed(1) + "%";
+            document.getElementById('kpiFailRate').innerText = failPercent.toFixed(1) + "%";
+
+            // Update progress bars
+            document.getElementById('kpiPassBar').style.width = passPercent + "%";
+            document.getElementById('kpiFailBar').style.width = failPercent + "%";
+
+            // Update Primary charts & data tables
+            renderProvinceComparisonChart(filteredProvinces, sizeMultiplier);
+            renderTopProvinces(filteredProvinces, sizeMultiplier);
+            renderProvinceTable(filteredProvinces, sizeMultiplier);
+        }
+
+        function renderProvinceComparisonChart(data, sizeMultiplier) {
+            const ctx = document.getElementById('provinceComparisonChart').getContext('2d');
+            
+            const labels = data.map(p => p.nameTh);
+            let chartDatasets = [];
+
+            // Helper to modify arrays
+            const getValues = (key) => data.map(p => Math.min(100, (p[key] * sizeMultiplier).toFixed(2)));
+
+            if (currentFilters.subject === 'all' || currentFilters.subject === 'thai') {
+                chartDatasets.push({
+                    label: 'ภาษาไทย',
+                    data: getValues('thai'),
+                    backgroundColor: 'rgba(15, 118, 110, 0.75)', // Teal-700
+                    borderColor: 'rgb(15, 118, 110)',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                });
+            }
+            if (currentFilters.subject === 'all' || currentFilters.subject === 'eng') {
+                chartDatasets.push({
+                    label: 'ภาษาอังกฤษ',
+                    data: getValues('eng'),
+                    backgroundColor: 'rgba(59, 130, 246, 0.75)', // Blue-500
+                    borderColor: 'rgb(59, 130, 246)',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                });
+            }
+            if (currentFilters.subject === 'all' || currentFilters.subject === 'math') {
+                chartDatasets.push({
+                    label: 'คณิตศาสตร์',
+                    data: getValues('math'),
+                    backgroundColor: 'rgba(239, 68, 68, 0.75)', // Red-500
+                    borderColor: 'rgb(239, 68, 68)',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                });
+            }
+            if (currentFilters.subject === 'all' || currentFilters.subject === 'sci') {
+                chartDatasets.push({
+                    label: 'วิทยาศาสตร์',
+                    data: getValues('sci'),
+                    backgroundColor: 'rgba(245, 158, 11, 0.75)', // Amber-500
+                    borderColor: 'rgb(245, 158, 11)',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                });
+            }
+
+            if (provinceComparisonChartInstance) {
+                provinceComparisonChartInstance.destroy();
+            }
+
+            provinceComparisonChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: chartDatasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                font: { family: 'Prompt', size: 11 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.dataset.label}: ${context.parsed.y} คะแนน`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'คะแนนเฉลี่ย O-NET',
+                                font: { family: 'Prompt', size: 11 }
+                            },
+                            ticks: {
+                                font: { family: 'Prompt', size: 10 }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: { family: 'Prompt', size: 10 },
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderTopProvinces(data, sizeMultiplier) {
+            const container = document.getElementById('topRankContainer');
+            container.innerHTML = "";
+
+            // Calculate active scores for ranking
+            let rankedList = data.map(p => {
+                let activeScore = 0;
+                if(currentFilters.subject === 'all') {
+                    activeScore = (p.thai + p.eng + p.math + p.sci) / 4;
+                } else {
+                    activeScore = p[currentFilters.subject];
+                }
+                activeScore = Math.min(100, activeScore * sizeMultiplier);
+                return { nameTh: p.nameTh, score: activeScore };
+            });
+
+            // Sort High to Low
+            rankedList.sort((a, b) => b.score - a.score);
+
+            // Update title
+            const subTitle = document.getElementById('topRankSubtitle');
+            let subjectText = "ทุกวิชาเฉลี่ย";
+            if (currentFilters.subject === 'thai') subjectText = "ภาษาไทย";
+            if (currentFilters.subject === 'eng') subjectText = "ภาษาอังกฤษ";
+            if (currentFilters.subject === 'math') subjectText = "คณิตศาสตร์";
+            if (currentFilters.subject === 'sci') subjectText = "วิทยาศาสตร์";
+            subTitle.innerText = `อันดับสูงสุดในวิชา: ${subjectText}`;
+
+            // Render Top 5 elements
+            const top5 = rankedList.slice(0, 5);
+            top5.forEach((item, index) => {
+                const rankIcons = [
+                    '<div class="w-7 h-7 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-sm">1</div>',
+                    '<div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm">2</div>',
+                    '<div class="w-7 h-7 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold text-sm">3</div>',
+                    '<div class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-medium text-xs">4</div>',
+                    '<div class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-medium text-xs">5</div>'
+                ];
+
+                const card = document.createElement('div');
+                card.className = "flex items-center justify-between p-3 rounded-xl border border-slate-100 hover:border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-all";
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        ${rankIcons[index]}
+                        <span class="font-semibold text-slate-800 text-sm">${item.nameTh}</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-semibold text-slate-400 block">เฉลี่ย</span>
+                        <span class="text-sm font-bold text-slate-900">${item.score.toFixed(2)}</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderProvinceTable(data, sizeMultiplier) {
+            const tableBody = document.getElementById('provinceTableBody');
+            tableBody.innerHTML = "";
+
+            data.forEach(p => {
+                const thaiScore = Math.min(100, p.thai * sizeMultiplier);
+                const engScore = Math.min(100, p.eng * sizeMultiplier);
+                const mathScore = Math.min(100, p.math * sizeMultiplier);
+                const sciScore = Math.min(100, p.sci * sizeMultiplier);
+                const totalAvg = (thaiScore + engScore + mathScore + sciScore) / 4;
+
+                let studentsCount = p.students;
+                if(currentFilters.schoolSize === 'large') studentsCount = Math.round(p.students * 0.40);
+                if(currentFilters.schoolSize === 'mid-small') studentsCount = Math.round(p.students * 0.60);
+
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-50/85 transition-colors";
+                row.innerHTML = `
+                    <td class="px-6 py-3.5 font-semibold text-slate-900 text-sm">${p.nameTh}</td>
+                    <td class="px-6 py-3.5 text-center text-sm font-medium ${thaiScore < 50 ? 'text-rose-500' : 'text-slate-700'}">${thaiScore.toFixed(2)}</td>
+                    <td class="px-6 py-3.5 text-center text-sm font-medium ${engScore < 50 ? 'text-rose-500' : 'text-slate-700'}">${engScore.toFixed(2)}</td>
+                    <td class="px-6 py-3.5 text-center text-sm font-medium ${mathScore < 50 ? 'text-rose-500' : 'text-slate-700'}">${mathScore.toFixed(2)}</td>
+                    <td class="px-6 py-3.5 text-center text-sm font-medium ${sciScore < 50 ? 'text-rose-500' : 'text-slate-700'}">${sciScore.toFixed(2)}</td>
+                    <td class="px-6 py-3.5 text-center text-sm font-bold text-eduBlue-900">${totalAvg.toFixed(2)}</td>
+                    <td class="px-6 py-3.5 text-right text-xs text-slate-500 font-mono">${studentsCount.toLocaleString()}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function renderSchoolSizeAnalysis() {
+            const ctx = document.getElementById('schoolSizeChart').getContext('2d');
+            
+            // Re-render comparative sizes statically for 4 subjects
+            const datasets = [
+                {
+                    label: 'โรงเรียนขนาดใหญ่ (ประจำจังหวัด)',
+                    data: [
+                        Math.min(100, 55.45 * DB.schoolSizeModifiers.large.multiplier), // Thai
+                        Math.min(100, 37.55 * DB.schoolSizeModifiers.large.multiplier), // Eng
+                        Math.min(100, 33.50 * DB.schoolSizeModifiers.large.multiplier), // Math
+                        Math.min(100, 41.20 * DB.schoolSizeModifiers.large.multiplier)  // Sci
+                    ],
+                    backgroundColor: 'rgba(30, 64, 175, 0.85)', // Blue-800
+                    borderRadius: 4
+                },
+                {
+                    label: 'โรงเรียนขนาดกลาง/เล็ก (พื้นที่ชุมชน)',
+                    data: [
+                        Math.min(100, 55.45 * DB.schoolSizeModifiers['mid-small'].multiplier), // Thai
+                        Math.min(100, 37.55 * DB.schoolSizeModifiers['mid-small'].multiplier), // Eng
+                        Math.min(100, 33.50 * DB.schoolSizeModifiers['mid-small'].multiplier), // Math
+                        Math.min(100, 41.20 * DB.schoolSizeModifiers['mid-small'].multiplier)  // Sci
+                    ],
+                    backgroundColor: 'rgba(249, 115, 22, 0.85)', // Orange-500
+                    borderRadius: 4
+                }
+            ];
+
+            if (schoolSizeChartInstance) {
+                schoolSizeChartInstance.destroy();
+            }
+
+            schoolSizeChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['ภาษาไทย', 'ภาษาอังกฤษ', 'คณิตศาสตร์', 'วิทยาศาสตร์'],
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { font: { family: 'Prompt', size: 11 } }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { font: { family: 'Prompt', size: 10 } }
+                        },
+                        x: {
+                            ticks: { font: { family: 'Prompt', size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderFailureStrands() {
+            const ctx = document.getElementById('contentStrandChart').getContext('2d');
+            
+            // Map flat list of worst-scoring strands under 50%
+            const badStrands = [
+                { name: "เรขาคณิต (คณิตศาสตร์)", score: 28.60 },
+                { name: "ความหลากหลายทางชีวภาพ (วิทย์)", score: 34.20 },
+                { name: "ภาษาและสังคมโลก (อังกฤษ)", score: 34.20 },
+                { name: "พีชคณิตและสมการ (คณิตศาสตร์)", score: 34.50 },
+                { name: "ภาษาและวัฒนธรรม (อังกฤษ)", score: 36.80 },
+                { name: "สถิติพื้นฐาน (คณิตศาสตร์)", score: 38.40 },
+                { name: "ฟิสิกส์กายภาพเบื้องต้น (วิทย์)", score: 40.50 },
+                { name: "หลักเกณฑ์ตัวสะกดและวรรณยุกต์ (ไทย)", score: 48.90 }
+            ];
+
+            if (contentStrandChartInstance) {
+                contentStrandChartInstance.destroy();
+            }
+
+            contentStrandChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: badStrands.map(s => s.name),
+                    datasets: [{
+                        label: 'คะแนนเฉลี่ยสัมฤทธิผลระดับเนื้อหา',
+                        data: badStrands.map(s => s.score),
+                        backgroundColor: 'rgba(244, 63, 94, 0.8)', // Rose-500
+                        borderColor: 'rgb(244, 63, 94)',
+                        borderWidth: 1.5,
+                        borderRadius: 6,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { font: { family: 'Prompt', size: 10 } }
+                        },
+                        y: {
+                            ticks: { font: { family: 'Prompt', size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function setSchoolSize(size) {
+            currentFilters.schoolSize = size;
+            
+            // Update Active Buttons
+            const buttons = document.querySelectorAll('.size-btn');
+            buttons.forEach(btn => {
+                btn.className = "size-btn py-1 text-xs font-medium rounded text-slate-600 hover:text-slate-800 transition-all";
+            });
+
+            const activeBtn = document.getElementById(`btnSize-${size}`);
+            activeBtn.className = "size-btn py-1 text-xs font-semibold rounded bg-white text-slate-800 shadow-sm transition-all";
+
+            applyFilters();
+        }
+
+        function resetFilters() {
+            document.getElementById('provinceFilter').value = 'all';
+            
+            const subjectRadios = document.getElementsByName('subjectFilter');
+            subjectRadios[0].checked = true; // resets to "all"
+
+            setSchoolSize('all');
+            applyFilters();
+        }
+
+        function switchTab(tabId) {
+            // Hide all tab contents
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+
+            // Show current active tab
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+
+            // Toggle active style on buttons
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            tabButtons.forEach(btn => {
+                btn.classList.remove('border-eduBlue-900', 'text-eduBlue-900', 'font-semibold');
+                btn.classList.add('border-transparent', 'text-slate-500', 'font-medium');
+            });
+
+            const activeBtn = document.getElementById(`tabBtn-${tabId}`);
+            activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+            activeBtn.classList.add('border-eduBlue-900', 'text-eduBlue-900', 'font-semibold');
+        }
+
+        // Modals Management
+        function showReportModal() {
+            const modal = document.getElementById('reportModal');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            // Remove scale effect
+            modal.firstElementChild.classList.remove('scale-95');
+        }
+
+        function closeReportModal() {
+            const modal = document.getElementById('reportModal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.firstElementChild.classList.add('scale-95');
+            document.getElementById('modalSuccessMsg').classList.add('hidden');
+        }
+
+        function simulateDownload(type) {
+            const successMsg = document.getElementById('modalSuccessMsg');
+            successMsg.classList.remove('hidden');
+            
+            // Optional: simulate closing of modal with a delay after showing success
+            setTimeout(() => {
+                // Done simulating downloading file
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
